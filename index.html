@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="채팅">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<title>채팅</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--soft:#f4f4f4;--ink:#111;--sub:#777;--line:#ececec;--acc:#111;--on:#fff;--bubble:#f1f1f1}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--soft:#161616;--ink:#f2f2f2;--sub:#8c8c8c;--line:#222;--acc:#fff;--on:#000;--bubble:#1c1c1c}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{height:var(--vh,100dvh);overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit;border:0;background:none;outline:0;min-width:0}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.screen{max-width:640px;height:100%;margin:auto;display:flex;flex-direction:column;position:relative}
+header{display:flex;align-items:center;gap:6px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px}
+#chat header{border-bottom:1px solid var(--line);padding-left:6px;padding-right:8px}
+h1{flex:1;font-size:1.6rem;letter-spacing:-.03em;padding-left:6px}
+#chat h1{font-size:1.05rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-left:0}
+.icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
+.icon:hover{background:var(--soft)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#rooms{flex:1;overflow-y:auto;padding:4px 8px 100px}
+.room{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:11px 12px;border-radius:18px}
+.room:hover{background:var(--soft)}
+.av{width:50px;height:50px;border-radius:18px;flex:none;display:grid;place-items:center;background:var(--acc);color:var(--on);font-weight:700;font-size:1.15rem}
+.info{flex:1;min-width:0}
+.info b,.info span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.info span{color:var(--sub);font-size:.88rem}
+.meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;color:var(--sub);font-size:.72rem}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.empty{text-align:center;color:var(--sub);margin-top:28vh}
+.empty b{display:block;color:var(--ink);font-size:1.1rem;margin-bottom:4px}
+.grad{background:var(--acc);color:var(--on)}
+#new{position:absolute;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));height:52px;padding:0 22px;border-radius:26px;font-weight:700;box-shadow:0 8px 22px #0004}
+#status{text-align:center;color:var(--sub);font-size:.82rem}
+#status:not(:empty){padding:6px}
+#log{flex:1;overflow-y:auto;padding:8px 14px 14px;overscroll-behavior:contain}
+.day{text-align:center;margin:16px 0 8px}
+.day span,.more{font-size:.74rem;color:var(--sub);background:var(--soft);padding:4px 12px;border-radius:20px}
+.more{display:block;margin:6px auto}
+.row{display:flex;flex-direction:column;align-items:flex-start;margin-top:2px}
+.row.first{margin-top:12px}
+.row.me{align-items:flex-end}
+.who{font-size:.78rem;color:var(--sub);margin:0 0 3px 4px}
+.line{display:flex;align-items:flex-end;gap:6px;max-width:84%}
+.me .line{flex-direction:row-reverse}
+.b{background:var(--bubble);border-radius:20px;padding:8px 14px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.me .b{background:var(--acc);color:var(--on)}
+.b a{color:inherit}
+.time{font-size:.68rem;color:var(--sub);white-space:nowrap}
+#send{display:flex;align-items:flex-end;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+#text{flex:1;resize:none;background:var(--soft);border-radius:22px;padding:10px 16px;height:44px;max-height:120px;font-size:16px}
+#send button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+dialog{margin:auto auto 0;width:100%;max-width:640px;max-height:85%;border:0;border-top:1px solid var(--line);border-radius:26px 26px 0 0;background:var(--bg);color:var(--ink);padding:22px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0003}
+dialog::backdrop{background:#0008}
+dialog h2{font-size:1.15rem;margin-bottom:6px}
+dialog p{color:var(--sub);font-size:.9rem;margin-bottom:12px;white-space:pre-line}
+dialog input{width:100%;background:var(--soft);border-radius:14px;padding:13px 16px;margin-bottom:10px;font-size:16px}
+dialog button{display:block;width:100%;padding:13px;border-radius:14px;font-weight:600;margin-top:6px;background:var(--soft);text-align:center;text-decoration:none}
+dialog button.grad{background:var(--acc)}
+dialog button.danger{text-decoration:underline}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:22px;font-size:.85rem;white-space:nowrap;z-index:9}
+</style>
+</head>
+<body>
+<section id="home" class="screen">
+  <header><h1>채팅</h1>
+    <button class="icon" id="me" aria-label="닉네임 변경"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  </header>
+  <div id="rooms"></div>
+  <button id="new" class="grad">+ 새 채팅</button>
+</section>
+
+<section id="chat" class="screen" hidden>
+  <header>
+    <button class="icon" id="back" aria-label="목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1 id="title"></h1>
+    <button class="icon" id="invite" aria-label="초대하기"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c1-4 3.5-6 7-6s6 2 7 6M19 8v6M16 11h6"/></svg></button>
+    <button class="icon" id="bell" aria-label="알림 받기"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8M10 21h4"/></svg></button>
+    <button class="icon" id="more" aria-label="채팅방 설정"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
+  </header>
+  <div id="status" role="status"></div>
+  <div id="log"></div>
+  <form id="send">
+    <textarea id="text" rows="1" placeholder="메시지 보내기" maxlength="1000" aria-label="메시지"></textarea>
+    <button class="grad" aria-label="전송"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </form>
+</section>
+<dialog id="sheet"></dialog>
+<div id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ▼▼▼ Firebase 설정값 ▼▼▼
+const config={
+  apiKey:"AIzaSyBl_tHw_kZfdWLy6OE-a3ZWQdl8Dx0smjk",
+  authDomain:"chat-8d3f2.firebaseapp.com",
+  projectId:"chat-8d3f2",
+  appId:"1:948355674711:web:0fcc64f697e4c22aa06912"
+};
+// ▲▲▲
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+
+let db,code=null,stop=null,limit=200,watchers=[];
+let nick=load('nick','');
+let rooms=load('rooms',[]).map(r=>typeof r==='string'?{id:r,name:r}:r); // 예전 목록도 이어받음
+const uid=load('uid','')||crypto.randomUUID();save('uid',uid);
+const lastPing={};
+if(config.projectId!=='여기에'&&window.firebase){
+  firebase.initializeApp(config);db=firebase.firestore();
+  db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+}
+const messages=id=>db.collection('rooms/'+id+'/messages');
+const saveRooms=()=>save('rooms',rooms);
+const room=id=>rooms.find(r=>r.id===id);
+const link=id=>location.origin+location.pathname+'#'+id;
+const clock=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
+const shortTime=t=>new Date(t).toDateString()===new Date().toDateString()?clock(t):new Date(t).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'});
+
+function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,1800)}
+async function copy(s){try{await navigator.clipboard.writeText(s);toast('복사했어요')}catch(e){ask({title:'길게 눌러 복사하세요',value:s,ok:'닫기'})}}
+
+// 아래에서 올라오는 창. 확인하면 입력값(없으면 true), 취소하면 null
+function ask({title,text,value,placeholder,ok='확인',buttons=[]}){
+  return new Promise(done=>{
+    const d=$('sheet'),f=el('form'),input=el('input');
+    let result=null;
+    const finish=v=>{result=v;d.close()};
+    f.append(el('h2','',title));
+    if(text)f.append(el('p','',text));
+    if(value!=null||placeholder){input.value=value||'';input.placeholder=placeholder||'';input.maxLength=200;f.append(input)}
+    for(const b of buttons){const x=el('button',b.cls||'',b.label);x.type='button';x.onclick=()=>b.keep?b.run():finish(b.run());f.append(x)}
+    if(ok){f.append(el('button','grad',ok))}
+    const no=el('button','','닫기');no.type='button';no.onclick=()=>finish(null);
+    if(ok!=='닫기')f.append(no);
+    f.onsubmit=e=>{e.preventDefault();finish(input.isConnected?input.value.trim():true)};
+    d.onclose=()=>done(result);
+    d.replaceChildren(f);d.showModal();
+  });
+}
+
+async function needNick(){
+  if(nick)return true;
+  const v=await ask({title:'닉네임을 정해 주세요',placeholder:'최대 12자',ok:'시작하기'});
+  if(!v)return false;
+  nick=v.slice(0,12);save('nick',nick);return true;
+}
+
+/* ── 채팅 목록 ── */
+function avatar(r){
+  const a=el('div','av',[...r.name][0].toUpperCase());
+  return a;
+}
+function drawRooms(){
+  const box=$('rooms');
+  if(!rooms.length){
+    const e=el('div','empty');
+    e.append(el('b','','아직 채팅방이 없어요'),'아래 "새 채팅"으로 시작해 보세요');
+    box.replaceChildren(e);return;
+  }
+  box.replaceChildren(...[...rooms].sort((a,b)=>(b.t||0)-(a.t||0)).map(r=>{
+    const b=el('button','room'),info=el('div','info'),meta=el('div','meta');
+    info.append(el('b','',r.name),el('span','',r.last||'대화를 시작해 보세요'));
+    if(r.t){meta.append(el('span','',shortTime(r.t)));if(r.t>(r.seen||0))meta.append(el('i','dot'))}
+    b.append(avatar(r),info,meta);b.onclick=()=>openRoom(r.id);return b;
+  }));
+}
+function watchRooms(){
+  watchers.forEach(f=>f());watchers=[];
+  if(!db)return;
+  watchers=rooms.map(r=>messages(r.id).orderBy('t').limitToLast(1).onSnapshot(s=>{
+    const m=s.docs[0]?.data();if(!m)return;
+    r.last=m.n+': '+m.x;r.t=m.t;if(m.u===uid)r.seen=m.t;
+    saveRooms();drawRooms();
+  },()=>{}));
+}
+function showHome(){
+  stop?.();stop=null;code=null;
+  $('chat').hidden=true;$('home').hidden=false;
+  history.replaceState(null,'',location.pathname+location.search);
+  drawRooms();watchRooms();
+}
+
+/* ── 대화방 ── */
+async function openRoom(id){
+  if(!db)return ask({title:'설정이 아직 안 됐어요',text:'index.html 안의 config에 Firebase 값을 넣어 주세요.',ok:'닫기'});
+  if(!await needNick())return;
+  if(!room(id)){rooms.push({id,name:'채팅 '+id.slice(0,4)});saveRooms()}
+  watchers.forEach(f=>f());watchers=[];
+  code=id;limit=200;
+  history.replaceState(null,'','#'+id);
+  $('home').hidden=true;$('chat').hidden=false;
+  $('title').textContent=room(id).name;
+  $('log').replaceChildren();$('status').textContent='불러오는 중…';
+  listen(true);
+}
+function listen(toBottom){
+  stop?.();
+  stop=messages(code).orderBy('t').limitToLast(limit).onSnapshot({includeMetadataChanges:true},s=>{
+    $('status').textContent=s.metadata.fromCache&&!navigator.onLine?'오프라인 상태예요':'';
+    const log=$('log');
+    const stick=toBottom||log.scrollHeight-log.scrollTop-log.clientHeight<80;
+    const fromBottom=log.scrollHeight-log.scrollTop;
+    draw(s.docs);
+    log.scrollTop=stick?log.scrollHeight:log.scrollHeight-fromBottom;
+    toBottom=false;
+    const m=s.docs.at(-1)?.data(),r=room(code);
+    if(m&&!document.hidden){r.last=m.n+': '+m.x;r.t=m.t;r.seen=m.t;saveRooms()}
+  },()=>$('status').textContent='불러오지 못했어요. Firebase 규칙을 확인해 주세요.');
+}
+function linkify(box,s){
+  s.split(/(https?:\/\/[^\s]+)/).forEach((p,i)=>{
+    if(i%2){const a=el('a','',p);a.href=p;a.target='_blank';a.rel='noopener noreferrer';box.append(a)}
+    else box.append(p);
+  });
+}
+function draw(docs){
+  const out=[];let prev=null;
+  if(docs.length>=limit){const b=el('button','more','이전 대화 더 보기');b.onclick=()=>{limit+=200;listen(false)};out.push(b)}
+  docs.forEach((d,i)=>{
+    const m=d.data(),next=docs[i+1]?.data();
+    const day=new Date(m.t).toDateString();
+    if(!prev||new Date(prev.t).toDateString()!==day){
+      const s=el('div','day');
+      s.append(el('span','',new Date(m.t).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'})));
+      out.push(s);prev=null;
+    }
+    const mine=m.u===uid,first=!prev||prev.u!==m.u||prev.n!==m.n;
+    const row=el('div','row'+(mine?' me':'')+(first?' first':'')),line=el('div','line'),bubble=el('div','b');
+    if(first&&!mine)row.append(el('div','who',m.n));
+    linkify(bubble,m.x);line.append(bubble);
+    const last=!next||next.u!==m.u||Math.floor(next.t/60000)!==Math.floor(m.t/60000);
+    if(d.metadata.hasPendingWrites)line.append(el('span','time','전송 중'));
+    else if(last)line.append(el('span','time',clock(m.t)));
+    row.append(line);out.push(row);prev=m;
+  });
+  $('log').replaceChildren(...out);
+}
+
+/* ── 알림 (ntfy) ── */
+async function topic(id){
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('chat:'+id));
+  return 'chat-'+[...new Uint8Array(h)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function ping(id){
+  if(Date.now()-(lastPing[id]||0)<30000)return; // 연속 메시지는 30초에 한 번만
+  lastPing[id]=Date.now();
+  fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({
+    topic:await topic(id),title:'채팅',message:nick+'님이 메시지를 보냈어요',click:link(id)
+  })}).catch(()=>{});
+}
+
+/* ── 버튼 ── */
+$('send').onsubmit=e=>{
+  e.preventDefault();
+  const box=$('text'),x=box.value.trim(),id=code;
+  if(!x||!id)return;
+  box.value='';box.style.height='';box.focus();
+  $('log').scrollTop=$('log').scrollHeight;
+  messages(id).add({n:nick,x,u:uid,t:Date.now()})
+    .then(()=>ping(id))
+    .catch(()=>{if(code===id&&!box.value)box.value=x;toast('전송하지 못했어요')});
+};
+$('text').oninput=e=>{const t=e.target;t.style.height='';t.style.height=t.scrollHeight+'px'};
+$('text').onkeydown=e=>{ // PC: Enter 전송, Shift+Enter 줄바꿈 (한글 조합 중에는 무시)
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('send').requestSubmit()}
+};
+$('back').onclick=showHome;
+$('new').onclick=async()=>{
+  const v=await ask({title:'새 채팅',text:'방 이름을 적고 만들거나, 받은 초대 링크·방코드를 붙여 넣으세요.',placeholder:'방 이름 또는 초대 링크',ok:'시작하기'});
+  if(!v)return;
+  const found=v.match(/#([a-z0-9]{8,30})$/i)||v.match(/^((?=[a-z]*[0-9])[a-z0-9]{16})$/i);
+  if(found)return openRoom(found[1].toLowerCase());
+  if(!db)return openRoom('');
+  if(!await needNick())return;
+  const id=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>(b%36).toString(36)).join('');
+  rooms.push({id,name:v.slice(0,30)});saveRooms();openRoom(id);
+};
+$('invite').onclick=async()=>{
+  const url=link(code);
+  if(navigator.share){try{await navigator.share({title:'채팅 초대',url});return}catch(e){if(e.name==='AbortError')return}}
+  copy(url);
+};
+$('bell').onclick=async()=>{
+  const t=await topic(code);
+  ask({title:'폰 알림 받기',ok:'',
+    text:'1. 폰에 무료 앱 "ntfy"를 설치해요\n2. 앱에서 + 를 누르고 아래 주제를 붙여 넣어 구독해요\n3. 새 메시지가 오면 알림이 오고, 누르면 이 방이 열려요\n\n'+t,
+    buttons:[
+      {label:'주제 복사',cls:'grad',keep:true,run:()=>{$('sheet').close();copy(t)}},
+      ...(/Android/.test(navigator.userAgent)?[{label:'ntfy 앱에서 바로 열기',keep:true,run:()=>location.href='ntfy://ntfy.sh/'+t}]:[])
+    ]});
+};
+$('more').onclick=async()=>{
+  const r=room(code);
+  const v=await ask({title:'채팅방 설정',text:'이름은 내 폰에서만 바뀌어요.',value:r.name,ok:'이름 저장',
+    buttons:[{label:'목록에서 나가기',cls:'danger',run:()=>false}]});
+  if(v===false){
+    const yes=await ask({title:'목록에서 지울까요?',text:'대화 내용은 남아 있어요. 다시 들어오려면 초대 링크가 필요해요.',ok:'',buttons:[{label:'지우기',cls:'danger',run:()=>true}]});
+    if(yes){rooms=rooms.filter(x=>x!==r);saveRooms();showHome()}
+  }else if(v){r.name=v.slice(0,30);saveRooms();$('title').textContent=r.name}
+};
+$('me').onclick=async()=>{
+  const v=await ask({title:'내 닉네임',value:nick,placeholder:'최대 12자',ok:'저장'});
+  if(v){nick=v.slice(0,12);save('nick',nick);toast('저장했어요')}
+};
+const fromHash=()=>{const h=location.hash.slice(1).toLowerCase();if(/^[a-z0-9]{8,30}$/.test(h)&&h!==code)openRoom(h)};
+addEventListener('hashchange',fromHash);
+window.visualViewport?.addEventListener('resize',()=>{document.body.style.setProperty('--vh',visualViewport.height+'px');scrollTo(0,0)});
+
+drawRooms();watchRooms();fromHash();
+</script>
+</body>
+</html>
