@@ -59,7 +59,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #send{display:flex;align-items:flex-end;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
 #text{flex:1;resize:none;background:var(--soft);border-radius:22px;padding:10px 16px;height:44px;max-height:120px;font-size:16px}
 #send button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
-dialog{margin:auto auto 0;width:100%;max-width:640px;max-height:85%;border:0;border-top:1px solid var(--line);border-radius:26px 26px 0 0;background:var(--bg);color:var(--ink);padding:22px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0003}
+dialog{position:fixed;margin:0;left:50%;top:calc(var(--vt,0px) + var(--vh,100dvh) / 2);transform:translate(-50%,-50%);width:calc(100% - 32px);max-width:420px;max-height:calc(var(--vh,100dvh) - 24px);overflow-y:auto;border:1px solid var(--line);border-radius:24px;background:var(--bg);color:var(--ink);padding:22px 20px 20px;box-shadow:0 12px 40px #0004}
 dialog::backdrop{background:#0008}
 dialog h2{font-size:1.15rem;margin-bottom:6px}
 dialog p{color:var(--sub);font-size:.9rem;margin-bottom:12px;white-space:pre-line}
@@ -68,6 +68,8 @@ dialog button{display:block;width:100%;padding:13px;border-radius:14px;font-weig
 dialog button.grad{background:var(--acc)}
 dialog button.danger{text-decoration:underline}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:22px;font-size:.85rem;white-space:nowrap;z-index:9}
+.tt{flex:1;min-width:0}
+#codeBtn{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.75rem;color:var(--sub);text-align:left}
 </style>
 </head>
 <body>
@@ -82,7 +84,7 @@ dialog button.danger{text-decoration:underline}
 <section id="chat" class="screen" hidden>
   <header>
     <button class="icon" id="back" aria-label="목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <h1 id="title"></h1>
+    <div class="tt"><h1 id="title"></h1><button type="button" id="codeBtn" aria-label="방코드 복사"></button></div>
     <button class="icon" id="invite" aria-label="초대하기"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c1-4 3.5-6 7-6s6 2 7 6M19 8v6M16 11h6"/></svg></button>
     <button class="icon" id="bell" aria-label="알림 받기"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8M10 21h4"/></svg></button>
     <button class="icon" id="more" aria-label="채팅방 설정"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
@@ -132,7 +134,7 @@ const shortTime=t=>new Date(t).toDateString()===new Date().toDateString()?clock(
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,1800)}
 async function copy(s){try{await navigator.clipboard.writeText(s);toast('복사했어요')}catch(e){ask({title:'길게 눌러 복사하세요',value:s,ok:'닫기'})}}
 
-// 아래에서 올라오는 창. 확인하면 입력값(없으면 true), 취소하면 null
+// 화면 가운데 창. 확인하면 입력값(없으면 true), 취소하면 null
 function ask({title,text,value,placeholder,ok='확인',buttons=[]}){
   return new Promise(done=>{
     const d=$('sheet'),f=el('form'),input=el('input');
@@ -203,6 +205,7 @@ async function openRoom(id){
   history.replaceState(null,'','#'+id);
   $('home').hidden=true;$('chat').hidden=false;
   $('title').textContent=room(id).name;
+  $('codeBtn').textContent='방코드 '+id+' · 복사';
   $('log').replaceChildren();$('status').textContent='불러오는 중…';
   listen(true);
 }
@@ -278,16 +281,24 @@ $('text').onkeydown=e=>{ // PC: Enter 전송, Shift+Enter 줄바꿈 (한글 조�
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('send').requestSubmit()}
 };
 $('back').onclick=showHome;
+$('codeBtn').onclick=()=>copy(code);
 $('new').onclick=async()=>{
-  const v=await ask({title:'새 채팅',text:'방 이름을 적고 만들거나, 받은 초대 링크·방코드를 붙여 넣으세요.',placeholder:'방 이름 또는 초대 링크',ok:'시작하기'});
+  const v=await ask({title:'새 채팅',placeholder:'방 이름',ok:'만들기',
+    buttons:[{label:'방코드로 들어가기',run:()=>false}]});
+  if(v===false)return joinByCode();
   if(!v)return;
-  const found=v.match(/#([a-z0-9]{8,30})$/i)||v.match(/^((?=[a-z]*[0-9])[a-z0-9]{16})$/i);
-  if(found)return openRoom(found[1].toLowerCase());
   if(!db)return openRoom('');
   if(!await needNick())return;
   const id=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>(b%36).toString(36)).join('');
   rooms.push({id,name:v.slice(0,30)});saveRooms();openRoom(id);
 };
+async function joinByCode(){
+  const v=await ask({title:'방코드로 들어가기',text:'받은 방코드나 초대 링크를 붙여 넣으세요.',placeholder:'방코드',ok:'입장'});
+  if(!v)return;
+  const id=v.split('#').pop().trim().toLowerCase();
+  if(!/^[a-z0-9]{8,30}$/.test(id))return toast('방코드를 다시 확인해 주세요');
+  openRoom(id);
+}
 $('invite').onclick=async()=>{
   const url=link(code);
   if(navigator.share){try{await navigator.share({title:'채팅 초대',url});return}catch(e){if(e.name==='AbortError')return}}
@@ -317,7 +328,15 @@ $('me').onclick=async()=>{
 };
 const fromHash=()=>{const h=location.hash.slice(1).toLowerCase();if(/^[a-z0-9]{8,30}$/.test(h)&&h!==code)openRoom(h)};
 addEventListener('hashchange',fromHash);
-window.visualViewport?.addEventListener('resize',()=>{document.body.style.setProperty('--vh',visualViewport.height+'px');scrollTo(0,0)});
+// 키보드가 올라오면 남은 화면 높이에 맞춰 창 위치를 다시 잡음
+function fit(){
+  const v=window.visualViewport;if(!v)return;
+  document.body.style.setProperty('--vh',v.height+'px');
+  document.body.style.setProperty('--vt',($('sheet').open?v.offsetTop:0)+'px');
+  if(!$('sheet').open)scrollTo(0,0);
+}
+window.visualViewport?.addEventListener('resize',fit);
+window.visualViewport?.addEventListener('scroll',fit);
 
 drawRooms();watchRooms();fromHash();
 </script>
